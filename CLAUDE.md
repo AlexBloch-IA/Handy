@@ -1,16 +1,16 @@
 # Handy — cross-platform local speech-to-text desktop app (Tauri 2, Rust + React/TS)
 
-Fork-specific guidance. `AGENTS.md` is left byte-identical to upstream so it never conflicts on merge — prefer this file, and only read `AGENTS.md` for upstream-authored detail.
+Fork-specific guidance. Keep `AGENTS.md` byte-identical to upstream so it never conflicts on merge. Prefer this file, and only read `AGENTS.md` for upstream-authored detail.
 
 ## This checkout is a fork
 
 - `origin` = `AlexBloch-IA/Handy` (Alex's fork), `upstream` = `cjpais/Handy`. Work branch: `feature/file-transcription`.
-- Upstream is under a **feature freeze**: new features need community support in [Discussions](https://github.com/cjpais/Handy/discussions) before a PR. Fork work therefore stays local — do not open upstream PRs unprompted.
-- Keep divergence rebasable: put new code in **new files**, touch as few existing lines as possible.
+- Upstream is under a feature freeze: new features need community support in [Discussions](https://github.com/cjpais/Handy/discussions) before a PR. Fork work therefore stays local: do not open upstream PRs unprompted.
+- Keep divergence rebasable: put new code in new files and touch as few existing lines as possible.
 
 ## Commands
 
-Prereqs: Rust (stable) + Bun. Rust must be on PATH first: `. "$HOME/.cargo/env"`.
+Prereqs: Rust (stable) + Bun. Rust must be on PATH first: run `. "$HOME/.cargo/env"`.
 
 ```bash
 bun install
@@ -45,7 +45,7 @@ CI (`code-quality.yml`) gates on `check:translations`, `lint`, `format:check`. P
 Long-form audio transcription (30–60 min call recordings) via drag & drop, reusing the dictation engine untouched.
 
 - Spec: `docs/superpowers/specs/2026-07-29-file-transcription-design.md` — read it before changing behaviour. Task-by-task plan: `docs/superpowers/plans/2026-07-29-file-transcription.md`. Both are in French.
-- Core invariant: `TranscriptionManager::transcribe()` is **not** modified. A file chunk goes through the exact same call as a mic chunk, so dictation and file output can never diverge in quality.
+- Core invariant: do not modify `TranscriptionManager::transcribe()`. A file chunk goes through the exact same call as a mic chunk, so dictation and file output can never diverge in quality.
 - Backend `src-tauri/src/managers/file_transcription/` — `decode.rs` (symphonia → f32 mono), `chunk.rs` (pure `chunk_by_silence`, unit-testable without a model), `output.rs` (`.txt` next to the source, suffixed `-2` rather than ever overwriting), `mod.rs` (job types + worker thread). Commands in `commands/file_transcription.rs`, UI in `src/components/settings/files/`, store `src/stores/fileTranscriptionStore.ts`.
 - Out of scope by design: LLM/summaries, diarization, timestamps/SRT, parallel jobs, any external binary (no ffmpeg). Jobs live in memory only — the `.txt` on disk is the sole durable artifact.
 
@@ -54,11 +54,11 @@ Long-form audio transcription (30–60 min call recordings) via drag & drop, reu
 - **Never hand-edit `src/bindings.ts`** — tauri-specta regenerates it, and only in a debug build (`#[cfg(debug_assertions)]` in `lib.rs`). After adding a command, run `tauri dev` once, then use the exact generated (camelCase) names.
 - **No literal strings in JSX** — ESLint (`eslint-plugin-i18next`) fails the build. Add the key to `src/i18n/locales/en/translation.json` (source of truth), then `t("key.path")`. Untranslated locales fall back to English; that is the accepted behaviour. Contributor rules: `CONTRIBUTING_TRANSLATIONS.md`.
 - Rust: `anyhow` with context via `?`, no `unwrap` in production paths, `Arc<Mutex<T>>` for manager state.
-- Conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`), message explains *why*.
+- Conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`), and the message explains why the change was made.
 
 ## Gotchas
 
-- `tauri build` ends with a `TAURI_SIGNING_PRIVATE_KEY` error **after** producing the bundle. Expected — check for `Built application at:` / `Bundling Handy.app` above it before assuming failure.
+- `tauri build` ends with a `TAURI_SIGNING_PRIVATE_KEY` error **after** producing the bundle. This is expected: check for `Built application at:` / `Bundling Handy.app` above it before assuming failure.
 - `cargo` not found in a fresh shell → source `$HOME/.cargo/env` first; every Rust command in the plan does.
 - macOS cmake failure on `tauri dev` → prefix with `CMAKE_POLICY_VERSION_MINIMUM=3.5`.
 - Linux overlay misbehaving under Wayland → `HANDY_NO_GTK_LAYER_SHELL=1` disables the GTK layer shell path (`overlay.rs`).
@@ -67,8 +67,9 @@ Long-form audio transcription (30–60 min call recordings) via drag & drop, reu
 
 ## Do not
 
-- Do not open a PR or issue on `cjpais/Handy` without reading `.github/PULL_REQUEST_TEMPLATE.md` / `.github/ISSUE_TEMPLATE/` in full and filling every section, including the AI-assistance disclosure. Leave a TODO for "Human Written Description" — never write it in Alex's voice. Blank issues are disabled; feature requests belong in Discussions.
-- Do not overwrite an existing transcript `.txt`, and do not make a failed disk write lose an in-memory transcript.
+- Do not open a PR or issue on `cjpais/Handy` without reading `.github/PULL_REQUEST_TEMPLATE.md` / `.github/ISSUE_TEMPLATE/` in full and filling every section, including the AI-assistance disclosure. Leave a TODO for "Human Written Description": never write it in Alex's voice. Blank issues are disabled; feature requests belong in Discussions.
+- Do not overwrite an existing transcript `.txt`.
+- Do not let a failed disk write lose an in-memory transcript.
 
 ## graphify
 
